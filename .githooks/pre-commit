@@ -1,0 +1,16 @@
+#!/bin/sh
+# Refuses a commit that holds a key, a password or a secret file.
+# Turn on once per clone: git config core.hooksPath .githooks
+bad=$(git diff --cached --name-only --diff-filter=ACM | grep -E '(^|/)\.env(\.|$)|\.(pem|key|p12|pfx|jks|keystore)$|(^|/)id_(rsa|ed25519|ecdsa)$' | grep -vE '(^|/)\.?env\.example$')
+if [ -n "$bad" ]; then
+  echo "Commit stopped. These files can hold keys and must not be in git:"; echo "$bad"; exit 1
+fi
+# The common key shapes: OpenRouter, Anthropic, OpenAI, Groq, GitHub, AWS, Slack, private keys, raw 64-hex wallet keys.
+if git diff --cached -U0 | grep -E '^\+' | grep -qE 'sk-(ant|or|proj)-[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|0x[0-9a-fA-F]{64}\b'; then
+  echo "Commit stopped: this looks like a key. Put it in Bitwarden, not in the code."; exit 1
+fi
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --no-banner --redact >/dev/null 2>&1 || { echo "Commit stopped: gitleaks found a key. Put it in Bitwarden, not in the code."; exit 1; }
+else
+  echo "Note: install gitleaks for a fuller key check (brew install gitleaks)." >&2
+fi
