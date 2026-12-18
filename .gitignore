@@ -9,3 +9,19 @@ terraform/build/
 *.tfstate.*
 terraform.tfvars
 .ruff_cache/
+# keys and secret files: never commit (see SECURITY.md)
+.env
+*.env
+.env.*
+!env.example
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+secrets.json
+*.secret
